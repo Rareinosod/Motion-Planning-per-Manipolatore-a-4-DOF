@@ -85,16 +85,23 @@ Il manipolatore è strutturato secondo la **Catena D** (4 giunti rotoidali in se
 > **Nota di Sicurezza Meccanica:** Ai limiti angolari teorici è stata applicata una riduzione del **6%** come margine di sicurezza per prevenire finecorsa meccanici e sovraccarichi di coppia sui motori.
 
 ### Matrice di Trasformazione Omogenea
+
 Ciascuna trasformazione locale $T_{i}^{i-1}$ dalla terna $i-1$ alla terna $i$ è calcolata come:
-$$T_{i}^{i-1} = \begin{bmatrix}
+
+$$
+T_{i}^{i-1} = \begin{bmatrix}
 \cos\theta_i & -\sin\theta_i \cos\alpha_i & \sin\theta_i \sin\alpha_i & a_i \cos\theta_i \\
 \sin\theta_i & \cos\theta_i \cos\alpha_i & -\cos\theta_i \sin\alpha_i & a_i \sin\theta_i \\
 0 & \sin\alpha_i & \cos\alpha_i & d_i \\
 0 & 0 & 0 & 1
-\end{bmatrix}$$
+\end{bmatrix}
+$$
 
 La cinematica diretta complessiva dell'End-Effector rispetto alla base risulta:
-$$T_{ee}^0(q) = T_1^0(q_1) \cdot T_2^1(q_2) \cdot T_3^2(q_3) \cdot T_{ee}^3(q_4)$$
+
+$$
+T_{ee}^0(q) = T_1^0(q_1) \cdot T_2^1(q_2) \cdot T_3^2(q_3) \cdot T_{ee}^3(q_4)
+$$
 
 ---
 
@@ -112,7 +119,10 @@ La traiettoria nello spazio di lavoro cartesiano è definita da una composizione
    - Dal punto iniziale $p_A = [18.3, 0.35, 7.0]\text{ cm}$ al punto intermedio $p_B = [18.3, -4.75, 7.0]\text{ cm}$.
    - Intervallo temporale: $t \in [0, 10]\text{ s}$.
    - Profilo di avanzamento polinomiale quintico a velocità e accelerazioni di frontiera nulle per garantire continuità di moto:
-     $$s(t) = 10 \left(\frac{t}{T_1}\right)^3 - 15 \left(\frac{t}{T_1}\right)^4 + 6 \left(\frac{t}{T_1}\right)^5$$
+
+$$
+s(t) = 10 \left(\frac{t}{T_1}\right)^3 - 15 \left(\frac{t}{T_1}\right)^4 + 6 \left(\frac{t}{T_1}\right)^5
+$$
 
 2. **Tratto Curvilineo (Arco di Circonferenza $p_B \to p_C$):**
    - Dal punto intermedio $p_B$ al punto finale $p_C = [18.3, -4.75, 9.0]\text{ cm}$.
@@ -124,19 +134,32 @@ La traiettoria nello spazio di lavoro cartesiano è definita da una composizione
 ## Cinematica Differenziale e Algoritmo CLIK
 
 La relazione tra la velocità nello spazio cartesiano $\dot{x}_{ee} \in \mathbb{R}^3$ e le velocità articolari $\dot{q} \in \mathbb{R}^4$ è retta dallo Jacobiano geometrico $J(q) \in \mathbb{R}^{3 \times 4}$:
-$$\dot{x}_{ee} = J(q) \dot{q}, \quad J(q) = \frac{\partial x_{ee}(q)}{\partial q}$$
+
+$$
+\dot{x}_{ee} = J(q) \dot{q}, \qquad J(q) = \frac{\partial x_{ee}(q)}{\partial q}
+$$
 
 Essendo il manipolatore **ridondante** per il task di posizionamento 3D ($n - m = 4 - 3 = 1$), la matrice Jacobiana è rettangolare. L'inversione cinematica sfrutta la **pseudoinversa destra di Moore-Penrose**:
-$$J^\dagger = J^T \left( J J^T \right)^{-1}$$
+
+$$
+J^\dagger = J^T \left( J J^T \right)^{-1}
+$$
 
 Per compensare la deriva numerica derivante dall'integrazione discreta a tempo finito ($dt$), viene adottata la formulazione **CLIK (Closed-Loop Inverse Kinematics)** con guadagno di correzione proporzionale $K_e$:
-$$\dot{q} = J^\dagger \left( \dot{x}_d + K_e (x_d - x_{ee}) \right) + \left( I - J^\dagger J \right) \dot{q}_0$$
+
+$$
+\dot{q} = J^\dagger \left( \dot{x}_d + K_e (x_d - x_{ee}) \right) + \left( I - J^\dagger J \right) \dot{q}_0
+$$
+
 dove:
 - $e = x_d - x_{ee}$ è l'errore istantaneo di tracciamento cartesiano.
 - $K_e = 0.5$ è la matrice diagonale dei guadagni proporzionali.
 - $P = I - J^\dagger J \in \mathbb{R}^{4 \times 4}$ è l'operatore di **proiezione ortogonale sullo spazio nullo** di $J(q)$.
 - $\dot{q}_0$ è una velocità di giunto arbitraria che non altera la velocità dell'End-Effector, in quanto:
-  $$J(q) \cdot P \dot{q}_0 = J(q) \left( I - J^\dagger J \right) \dot{q}_0 = \left( J - J J^\dagger J \right) \dot{q}_0 = \mathbf{0}$$
+
+$$
+J(q) \cdot P \dot{q}_0 = J(q) \left( I - J^\dagger J \right) \dot{q}_0 = \left( J - J J^\dagger J \right) \dot{q}_0 = \mathbf{0}
+$$
 
 ---
 
@@ -152,18 +175,30 @@ Lungo la traiettoria nominale del braccio è collocato un ostacolo cubico (centr
 
 ### Formulazione del Funzionale di Costo
 Dall'analisi cinematica, il **Giunto 2 ($p_2(q)$)** è il punto della struttura che rischia la collisione. L'obiettivo è massimizzare la distanza euclidea tra $p_2(q)$ e $p_{\text{obs}}$:
-$$w(q) = \| p_2(q) - p_{\text{obs}} \|^2$$
+
+$$
+w(q) = \| p_2(q) - p_{\text{obs}} \|^2
+$$
 
 Il vettore di riconfigurazione nello spazio nullo viene generato lungo la direzione di massima pendenza positiva del gradiente della funzione di costo:
-$$\dot{q}_0 = k_a \nabla_q w(q) = k_a \begin{bmatrix}
-\frac{\partial w}{\partial q_1} & \frac{\partial w}{\partial q_2} & \frac{\partial w}{\partial q_3} & \frac{\partial w}{\partial q_4}
-\end{bmatrix}^T$$
+
+$$
+\dot{q}_0 = k_a \nabla_q w(q) = k_a \begin{bmatrix}
+\frac{\partial w}{\partial q_1} \\
+\frac{\partial w}{\partial q_2} \\
+\frac{\partial w}{\partial q_3} \\
+\frac{\partial w}{\partial q_4}
+\end{bmatrix}
+$$
 
 Le derivate parziali analitiche esatte $\frac{\partial w}{\partial q_i}$ sono state calcolate simbolicamente tramite **SymPy** nello script `funzionale_ostacolo.py` e serializzate in memoria (`derivata_q2_function.pkl`) per consentire un'esecuzione istantanea ad ogni ciclo di controllo numerico.
 
 ### Tuning dei Guadagni Ottimali
 Tramite una ricerca a griglia multidimensionale (`Calcolo_K_ottimali.py`), è stata identificata la coppia di parametri ottima:
-$$K_e = 0.5, \quad k_a = 0.5$$
+
+$$
+K_e = 0.5, \qquad k_a = 0.5
+$$
 Questo bilanciamento garantisce:
 1. **Evitamento Totale dell'Ostacolo:** Clearance minima del gomito incrementata da $-0.2\text{ cm}$ (urto) a **$+6.1\text{ cm}$**.
 2. **Precisione di Tracciamento Cartesiano:** L'errore dell'End-Effector resta confinato entro **$0.75\text{ cm}$** sul picco transitorio e si riannulla asintoticamente.
